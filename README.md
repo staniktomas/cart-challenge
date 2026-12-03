@@ -60,7 +60,7 @@ composer test
 Expected result (the counts grow as tests are added):
 
 ```
-OK (246 tests, 670 assertions)
+OK (288 tests, 797 assertions)
 ```
 
 Useful variations:
@@ -83,9 +83,9 @@ composer coverage
 The summary at the end must show:
 
 ```
-  Classes:  100.00% (32/32)
-  Methods:  100.00% (125/125)
-  Lines:    100.00% (371/371)
+  Classes:  100.00% (33/33)
+  Methods:  100.00% (128/128)
+  Lines:    100.00% (389/389)
 ```
 
 The browsable HTML report is written to `coverage/index.html`; open it in a browser to see the coverage
@@ -169,10 +169,12 @@ Configuration fixtures live in `products.json` and `config/*.php`.
   The calculator re-validates every item through the repository, so a variation that has since become
   unavailable is reported, not priced.
 - **Strategy pattern.** Each promotion type is a `PromotionStrategy` (`supports`, `isEligible`,
-  `calculateDiscount`) chosen by `PromotionStrategyResolver`. The shared algorithm is a template method in
-  `ProductLinesPromotionStrategy`: filter the targeted lines, compute the amount, then allocate it. A subclass
-  only supplies its type and the amount. To add a promotion type, register a new strategy; the cart and the
-  calculator don't change.
+  `calculateDiscount`, `assertValid`) chosen by `PromotionStrategyResolver`. The shared algorithm is a
+  template method in `ProductLinesPromotionStrategy`: filter the targeted lines, compute the amount, then
+  allocate it. A subclass only supplies its type and the amount (`PercentagePromotionStrategy` covers both
+  percentage types). To add a promotion type, register a new strategy; the cart and the calculator don't
+  change. Promotion config is validated against the strategies when it loads, so an unknown type or a
+  percentage above 100 fails at startup, not at checkout.
 - **Money.** All amounts are integer cents in a `Money` value object that can't go negative or overflow
   silently. Percentages and VAT round half-up, and VAT is rounded per line and per charge.
 - **Discount allocation.** The discount is computed on the eligible subtotal, then split across the eligible
@@ -185,15 +187,25 @@ Configuration fixtures live in `products.json` and `config/*.php`.
 
 ### Behaviour decisions
 
-- IDs and codes are case-sensitive and must not be blank.
-- Adding a variation that is already in the cart increases its quantity. `updateQuantity()` requires a
-  positive quantity, and removing an item is done with `removeItem()`.
+- IDs and codes are case-sensitive. Every cart operation rejects a blank ID or code, or one with leading or
+  trailing whitespace, with an `InvalidArgument` before any lookup.
+- A line's quantity is 1 to 999 (`CartItem::MAX_QUANTITY`), including after merging lines. Adding a
+  variation that is already in the cart increases its quantity. `updateQuantity()` never removes an item;
+  removing is done with `removeItem()`.
+- The catalog must declare `"currency": "EUR"`; any other currency is rejected when it loads.
 - `changeVariation()` keeps the line's position. If the target variation is already in the cart, the two
   lines are merged.
 - One promotion can be active at a time, and applying another replaces it. `applyPromotion()` fails fast
   if the promotion doesn't apply to the current cart, and the previous promotion stays active. If a later
   change makes the active promotion ineligible (for example, the T-shirt is removed while `TSHIRT20` is
   active), `calculate()` raises a `PromotionException` rather than silently applying no discount.
+- `applyPromotion()` validates the whole cart, so any domain error rolls it back, including an unrelated
+  item that has sold out since it was added.
+- A promotion that applies to a product in the cart stays applied even if its discount rounds to 0 cents
+  (e.g. 1 % of 5 cents). The "no silent zero discount" rule covers carts without an applicable product.
+- A percentage is rounded once on the eligible total and then split across lines, not rounded per line.
+- A full discount still charges shipping and payment: a zero subtotal is below every free-shipping
+  threshold.
 - An empty cart calculates to zero. Shipping and payment are only charged when there is something to ship.
 - A charge with a net of zero (free shipping, card payment) adds nothing to the VAT breakdown.
 - `vatBreakdown` is sorted by rate and always encoded as a JSON object.
