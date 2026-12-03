@@ -4,15 +4,19 @@ declare(strict_types=1);
 
 namespace App\Tests\Fixtures;
 
+use App\Cart\ShoppingCart;
 use App\Catalog\InMemoryProductRepository;
+use App\Catalog\ProductRepository;
 use App\Checkout\InMemoryPaymentMethodRepository;
 use App\Checkout\InMemoryShippingMethodRepository;
 use App\Pricing\PricedLine;
+use App\Pricing\PriceCalculator;
 use App\Pricing\PricedLines;
 use App\Pricing\Promotion\InMemoryPromotionRepository;
 use App\Pricing\Promotion\OrderPercentagePromotionStrategy;
 use App\Pricing\Promotion\ProductFixedPromotionStrategy;
 use App\Pricing\Promotion\ProductPercentagePromotionStrategy;
+use App\Pricing\Promotion\PromotionRepository;
 use App\Pricing\Promotion\PromotionStrategyResolver;
 use App\Shared\Money;
 use App\Shared\VatRate;
@@ -49,6 +53,21 @@ final class Fixtures
             new ProductPercentagePromotionStrategy(),
             new ProductFixedPromotionStrategy(),
         ]);
+    }
+
+    public static function cart(
+        ?ProductRepository $products = null,
+        ?PromotionRepository $promotions = null,
+    ): ShoppingCart {
+        $products ??= self::products();
+
+        return new ShoppingCart(
+            $products,
+            self::shippingMethods(),
+            self::paymentMethods(),
+            $promotions ?? self::promotions(),
+            new PriceCalculator($products, self::promotionStrategies()),
+        );
     }
 
     public static function line(string $productId, int $unitNetPrice, int $quantity = 1, int $vatRate = 20): PricedLine
