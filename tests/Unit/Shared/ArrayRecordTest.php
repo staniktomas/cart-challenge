@@ -33,7 +33,7 @@ final class ArrayRecordTest extends TestCase
         self::assertTrue($record->bool('available'));
         self::assertSame(['TSHIRT'], $record->nullableStringList('productIds'));
         self::assertNull($record->nullableStringList('freeFrom'));
-        self::assertSame('A', $record->records('variations')[0]->string('id'));
+        self::assertSame('A', $record->records('variations', 'variation')[0]->string('id'));
     }
 
     #[Test]
@@ -42,6 +42,15 @@ final class ArrayRecordTest extends TestCase
         $records = ArrayRecord::listOf([['code' => 'A'], ['code' => 'B']], 'method');
 
         self::assertSame(['A', 'B'], array_map(static fn (ArrayRecord $r): string => $r->string('code'), $records));
+    }
+
+    #[Test]
+    public function nestedRecordsReportTheirOwnContext(): void
+    {
+        $this->expectException(InvalidArgument::class);
+        $this->expectExceptionMessage('Invalid variation record: "id" must be a string.');
+
+        new ArrayRecord(['variations' => [[]]], 'product')->records('variations', 'variation')[0]->string('id');
     }
 
     /** @return iterable<string, array{string, array<string, mixed>, string}> */
@@ -68,7 +77,7 @@ final class ArrayRecordTest extends TestCase
         $this->expectException(InvalidArgument::class);
         $this->expectExceptionMessage($message);
 
-        new ArrayRecord($data, 'test')->{$method}('field');
+        new ArrayRecord($data, 'test')->{$method}('field', 'item');
     }
 
     #[Test]
