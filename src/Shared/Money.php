@@ -9,6 +9,8 @@ namespace App\Shared;
  */
 final readonly class Money
 {
+    public const string CURRENCY = 'EUR';
+
     private function __construct(public int $cents)
     {
         if ($cents < 0) {

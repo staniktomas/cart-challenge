@@ -42,6 +42,13 @@ final class InMemoryProductRepository implements ProductRepository
     /** @param array<mixed> $catalog Records shaped like products.json */
     public static function fromArray(array $catalog): self
     {
+        $record = new ArrayRecord($catalog, 'catalog');
+
+        $currency = $record->string('currency');
+        if ($currency !== Money::CURRENCY) {
+            throw new InvalidArgument('Catalog currency must be "' . Money::CURRENCY . "\", got \"{$currency}\".");
+        }
+
         $products = array_map(
             static fn (ArrayRecord $product): Product => new Product(
                 $product->string('id'),
@@ -56,7 +63,7 @@ final class InMemoryProductRepository implements ProductRepository
                     $product->records('variations', 'variation'),
                 ),
             ),
-            new ArrayRecord($catalog, 'catalog')->records('products', 'product'),
+            $record->records('products', 'product'),
         );
 
         return new self(...$products);
