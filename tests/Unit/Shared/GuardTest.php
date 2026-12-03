@@ -62,6 +62,23 @@ final class GuardTest extends TestCase
     }
 
     #[Test]
+    public function itIndexesItemsByUniqueKey(): void
+    {
+        $index = Guard::uniqueIndex(['a' => 'x', 'b' => 'yy'], strlen(...), 'Duplicate length "%s".');
+
+        self::assertSame([1 => 'x', 2 => 'yy'], $index);
+    }
+
+    #[Test]
+    public function itRejectsDuplicateKeys(): void
+    {
+        $this->expectException(InvalidArgument::class);
+        $this->expectExceptionMessage('Duplicate length "1".');
+
+        Guard::uniqueIndex(['x', 'y'], strlen(...), 'Duplicate length "%s".');
+    }
+
+    #[Test]
     public function validationErrorsAreDomainErrors(): void
     {
         self::assertInstanceOf(DomainError::class, new InvalidArgument('x'));
