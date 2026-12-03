@@ -9,6 +9,11 @@ use App\Checkout\InMemoryPaymentMethodRepository;
 use App\Checkout\InMemoryShippingMethodRepository;
 use App\Pricing\PricedLine;
 use App\Pricing\PricedLines;
+use App\Pricing\Promotion\InMemoryPromotionRepository;
+use App\Pricing\Promotion\OrderPercentagePromotionStrategy;
+use App\Pricing\Promotion\ProductFixedPromotionStrategy;
+use App\Pricing\Promotion\ProductPercentagePromotionStrategy;
+use App\Pricing\Promotion\PromotionStrategyResolver;
 use App\Shared\Money;
 use App\Shared\VatRate;
 
@@ -30,6 +35,20 @@ final class Fixtures
     public static function paymentMethods(): InMemoryPaymentMethodRepository
     {
         return InMemoryPaymentMethodRepository::fromArray(require self::CONFIG_DIR . '/payment_methods.php');
+    }
+
+    public static function promotions(): InMemoryPromotionRepository
+    {
+        return InMemoryPromotionRepository::fromArray(require self::CONFIG_DIR . '/promotions.php');
+    }
+
+    public static function promotionStrategies(): PromotionStrategyResolver
+    {
+        return new PromotionStrategyResolver([
+            new OrderPercentagePromotionStrategy(),
+            new ProductPercentagePromotionStrategy(),
+            new ProductFixedPromotionStrategy(),
+        ]);
     }
 
     public static function line(string $productId, int $unitNetPrice, int $quantity = 1, int $vatRate = 20): PricedLine
