@@ -75,6 +75,19 @@ final class ProductPercentagePromotionStrategyTest extends TestCase
     }
 
     #[Test]
+    public function itRoundsOnceOnTheEligibleTotalNotPerLine(): void
+    {
+        $lines = PricedLines::of(Fixtures::line('TSHIRT', 3), Fixtures::line('TSHIRT', 3));
+
+        $discount = $this->strategy->calculateDiscount($this->tshirt20, $lines);
+
+        // 20 % of 6 = 1.2 -> 1; rounding each line (0.6 -> 1) would give 2.
+        self::assertSame(1, $discount->total()->cents);
+        self::assertSame(1, $discount->forLine(0)->cents);
+        self::assertSame(0, $discount->forLine(1)->cents);
+    }
+
+    #[Test]
     public function aCartWithoutSelectedProductsIsNotEligible(): void
     {
         $books = PricedLines::of(Fixtures::line('BOOK', 2500, 1, 10));

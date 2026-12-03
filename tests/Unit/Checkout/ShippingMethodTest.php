@@ -26,6 +26,8 @@ final class ShippingMethodTest extends TestCase
         yield 'pickup at threshold' => [199, 5000, 5000, 0];
         yield 'express is never free' => [999, null, PHP_INT_MAX, 999];
         yield 'express on zero subtotal' => [999, null, 0, 999];
+        yield 'free from zero is always free' => [499, 0, 0, 0];
+        yield 'zero net price stays zero' => [0, 10000, 1, 0];
     }
 
     #[Test]

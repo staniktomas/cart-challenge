@@ -203,6 +203,28 @@ final class PriceCalculatorTest extends TestCase
     }
 
     #[Test]
+    public function aFullDiscountStillChargesShippingAndPayment(): void
+    {
+        $breakdown = $this->calculateWithCustomCatalog([['ITEM', 'ITEM-11000', 1]], 'COURIER', 'CASH_ON_DELIVERY', 'ALLFREE');
+
+        self::assertSame(0, $breakdown->discountedProductsNetSubtotal->cents);
+        self::assertSame(499, $breakdown->shippingNet->cents, 'a zero subtotal is below every free-shipping threshold');
+        self::assertSame(250, $breakdown->paymentNet->cents);
+        self::assertSame([20 => 150], $breakdown->toArray()['vatBreakdown']);
+        self::assertSame(899, $breakdown->grossTotal->cents);
+    }
+
+    #[Test]
+    public function anEligiblePromotionWhoseDiscountRoundsToZeroStillApplies(): void
+    {
+        // Decision: the "no silent zero discount" rule targets carts without applicable products only.
+        $breakdown = $this->calculateWithCustomCatalog([['STICKER', 'STICKER-A', 1]], null, null, 'ONEPERCENT');
+
+        self::assertSame(0, $breakdown->productDiscount->cents);
+        self::assertSame(6, $breakdown->grossTotal->cents);
+    }
+
+    #[Test]
     public function vatIsRoundedPerLineNotPerRate(): void
     {
         $breakdown = $this->calculateWithCustomCatalog([['STICKER', 'STICKER-A', 1], ['STICKER', 'STICKER-B', 1]], null, null, null);
@@ -338,6 +360,8 @@ final class PriceCalculatorTest extends TestCase
         $promotions = [
             'MINUS2000' => new Promotion('MINUS2000', 'product_fixed', 2000, null),
             'BOOK500' => Fixtures::promotions()->get('BOOK500'),
+            'ALLFREE' => new Promotion('ALLFREE', 'percentage', 100, null),
+            'ONEPERCENT' => new Promotion('ONEPERCENT', 'percentage', 1, null),
         ];
 
         return new PriceCalculator($catalog, Fixtures::promotionStrategies())->calculate(

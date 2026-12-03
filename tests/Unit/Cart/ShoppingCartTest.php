@@ -7,10 +7,6 @@ namespace App\Tests\Unit\Cart;
 use App\Cart\CartException;
 use App\Cart\ShoppingCart;
 use App\Catalog\CatalogException;
-use App\Catalog\InMemoryProductRepository;
-use App\Catalog\Product;
-use App\Catalog\ProductRepository;
-use App\Catalog\ProductVariation;
 use App\Checkout\CheckoutOptionNotFound;
 use App\Pricing\Promotion\InMemoryPromotionRepository;
 use App\Pricing\Promotion\Promotion;
@@ -18,6 +14,7 @@ use App\Pricing\Promotion\PromotionException;
 use App\Shared\DomainError;
 use App\Shared\InvalidArgument;
 use App\Tests\Fixtures\Fixtures;
+use App\Tests\Fixtures\MutableCatalog;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -434,6 +431,57 @@ final class ShoppingCartTest extends TestCase
     }
 
     #[Test]
+    public function anUnknownPromotionKeepsTheActiveOne(): void
+    {
+        $this->cart->addItem('TSHIRT', 'TSHIRT-BLACK-XL', 2);
+        $this->cart->applyPromotion('SAVE10');
+
+        try {
+            $this->cart->applyPromotion('FREE100');
+            self::fail('Expected an unknown promotion.');
+        } catch (PromotionException $exception) {
+            self::assertSame('Promotion "FREE100" does not exist.', $exception->getMessage());
+        }
+
+        self::assertSame('SAVE10', $this->cart->promotion()?->code);
+    }
+
+    #[Test]
+    public function applyingTheSamePromotionTwiceChangesNothing(): void
+    {
+        $this->cart->addItem('TSHIRT', 'TSHIRT-BLACK-XL', 2);
+        $this->cart->applyPromotion('TSHIRT20');
+        $once = $this->cart->calculate();
+
+        $this->cart->applyPromotion('TSHIRT20');
+
+        self::assertSame('TSHIRT20', $this->cart->promotion()?->code);
+        self::assertEquals($once, $this->cart->calculate());
+    }
+
+    #[Test]
+    public function aSoldOutItemBlocksApplyingAPromotionAndKeepsThePreviousOne(): void
+    {
+        // Decision: applyPromotion() validates the whole cart, so any domain error rolls the promotion back.
+        $catalog = new MutableCatalog();
+        $cart = Fixtures::cart(products: $catalog);
+        $cart->addItem('TSHIRT', 'TSHIRT-BLACK-XL', 2);
+        $cart->addItem('BOOK', 'BOOK-PAPERBACK', 1);
+        $cart->applyPromotion('TSHIRT20');
+
+        $catalog->sellOut('BOOK-PAPERBACK');
+
+        try {
+            $cart->applyPromotion('SAVE10');
+            self::fail('Expected a catalog error.');
+        } catch (CatalogException $exception) {
+            self::assertSame('Variation "BOOK-PAPERBACK" of product "BOOK" is not available.', $exception->getMessage());
+        }
+
+        self::assertSame('TSHIRT20', $cart->promotion()?->code);
+    }
+
+    #[Test]
     public function aPromotionCannotBeAppliedToAnEmptyCart(): void
     {
         $this->expectException(PromotionException::class);
@@ -538,31 +586,11 @@ final class ShoppingCartTest extends TestCase
     #[Test]
     public function aVariationThatBecameUnavailableIsReportedOnCalculation(): void
     {
-        $catalog = new class () implements ProductRepository {
-            public bool $soldOut = false;
-
-            public function getProduct(string $productId): Product
-            {
-                return $this->catalog()->getProduct($productId);
-            }
-
-            public function getVariation(string $productId, string $variationId): ProductVariation
-            {
-                return $this->catalog()->getVariation($productId, $variationId);
-            }
-
-            private function catalog(): InMemoryProductRepository
-            {
-                $catalog = json_decode((string) file_get_contents(Fixtures::PRODUCTS_JSON), true);
-                $catalog['products'][1]['variations'][0]['available'] = !$this->soldOut;
-
-                return InMemoryProductRepository::fromArray($catalog);
-            }
-        };
+        $catalog = new MutableCatalog();
         $cart = Fixtures::cart(products: $catalog);
         $cart->addItem('BOOK', 'BOOK-PAPERBACK', 1);
 
-        $catalog->soldOut = true;
+        $catalog->sellOut('BOOK-PAPERBACK');
 
         $this->expectException(CatalogException::class);
         $this->expectExceptionMessage('Variation "BOOK-PAPERBACK" of product "BOOK" is not available.');
