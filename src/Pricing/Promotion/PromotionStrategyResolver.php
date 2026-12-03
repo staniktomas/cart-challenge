@@ -29,4 +29,13 @@ final readonly class PromotionStrategyResolver
 
         throw PromotionException::unsupportedType($promotion);
     }
+
+    /**
+     * @throws PromotionException when no strategy supports the promotion type
+     * @throws \App\Shared\InvalidArgument when the value is invalid for its type
+     */
+    public function assertValid(Promotion $promotion): void
+    {
+        $this->resolve($promotion)->assertValid($promotion);
+    }
 }

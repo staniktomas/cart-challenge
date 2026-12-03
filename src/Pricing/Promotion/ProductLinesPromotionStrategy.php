@@ -27,6 +27,11 @@ abstract class ProductLinesPromotionStrategy implements PromotionStrategy
         return $promotion->type === $this->type();
     }
 
+    public function assertValid(Promotion $promotion): void
+    {
+        // Any positive value is valid unless a strategy narrows it down.
+    }
+
     final public function isEligible(Promotion $promotion, PricedLines $lines): bool
     {
         return !$this->eligibleLines($promotion, $lines)->isEmpty();

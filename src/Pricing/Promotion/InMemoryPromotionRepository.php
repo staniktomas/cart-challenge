@@ -21,10 +21,14 @@ final readonly class InMemoryPromotionRepository implements PromotionRepository
         );
     }
 
-    /** @param array<mixed> $config */
-    public static function fromArray(array $config): self
+    /**
+     * Loads promotion records and validates each one against the strategy that will apply it.
+     *
+     * @param array<mixed> $config
+     */
+    public static function fromArray(array $config, PromotionStrategyResolver $strategies): self
     {
-        return new self(...array_map(
+        $repository = new self(...array_map(
             static fn (ArrayRecord $promotion): Promotion => new Promotion(
                 $promotion->string('code'),
                 $promotion->string('type'),
@@ -33,6 +37,12 @@ final readonly class InMemoryPromotionRepository implements PromotionRepository
             ),
             ArrayRecord::listOf($config, 'promotion'),
         ));
+
+        foreach ($repository->promotions as $promotion) {
+            $strategies->assertValid($promotion);
+        }
+
+        return $repository;
     }
 
     public function get(string $code): Promotion
