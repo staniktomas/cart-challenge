@@ -48,6 +48,16 @@ final class CartItemTest extends TestCase
         yield 'empty variation' => ['P', '', 1, 'variationId must be a non-empty string.'];
         yield 'zero quantity' => ['P', 'V', 0, 'quantity must be a positive integer, got 0.'];
         yield 'negative quantity' => ['P', 'V', -1, 'quantity must be a positive integer, got -1.'];
+        yield 'quantity above maximum' => ['P', 'V', 1000, 'quantity must be at most 999, got 1000.'];
+        yield 'huge quantity' => ['P', 'V', PHP_INT_MAX, 'quantity must be at most 999, got ' . PHP_INT_MAX . '.'];
+    }
+
+    #[Test]
+    public function theMaximumQuantityIsAllowed(): void
+    {
+        self::assertSame(999, new CartItem('P', 'V', CartItem::MAX_QUANTITY)->quantity);
+        self::assertSame(999, new CartItem('P', 'V', 998)->addQuantity(1)->quantity);
+        self::assertSame(999, CartItem::validQuantity(999));
     }
 
     #[Test]
@@ -79,12 +89,21 @@ final class CartItemTest extends TestCase
     }
 
     #[Test]
-    public function addingQuantityCannotOverflow(): void
+    public function addingQuantityCannotExceedTheMaximum(): void
     {
         $this->expectException(InvalidArgument::class);
-        $this->expectExceptionMessage('Quantity overflow.');
+        $this->expectExceptionMessage('quantity must be at most 999, got 1000.');
 
-        new CartItem('P', 'V', PHP_INT_MAX)->addQuantity(1);
+        new CartItem('P', 'V', 999)->addQuantity(1);
+    }
+
+    #[Test]
+    public function addingAHugeQuantityCannotOverflow(): void
+    {
+        $this->expectException(InvalidArgument::class);
+        $this->expectExceptionMessage('quantity must be at most 999, got ' . PHP_INT_MAX . '.');
+
+        new CartItem('P', 'V', 999)->addQuantity(PHP_INT_MAX);
     }
 
     #[Test]

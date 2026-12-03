@@ -90,7 +90,8 @@ final class ShoppingCartTest extends TestCase
         yield 'unknown variation' => ['TSHIRT', 'TSHIRT-PINK-S', 1, CatalogException::class, 'Variation "TSHIRT-PINK-S" does not exist for product "TSHIRT".'];
         yield 'variation of another product' => ['BOOK', 'TSHIRT-BLACK-XL', 1, CatalogException::class, 'Variation "TSHIRT-BLACK-XL" belongs to product "TSHIRT", not "BOOK".'];
         yield 'unavailable variation' => ['TSHIRT', 'TSHIRT-RED-XL', 1, CatalogException::class, 'Variation "TSHIRT-RED-XL" of product "TSHIRT" is not available.'];
-        yield 'merged quantity overflow' => ['BOOK', 'BOOK-PAPERBACK', PHP_INT_MAX, InvalidArgument::class, 'Quantity overflow.'];
+        yield 'quantity above maximum' => ['TSHIRT', 'TSHIRT-BLACK-XL', 1000, InvalidArgument::class, 'quantity must be at most 999, got 1000.'];
+        yield 'merged quantity above maximum' => ['BOOK', 'BOOK-PAPERBACK', 999, InvalidArgument::class, 'quantity must be at most 999, got 1000.'];
     }
 
     /** @param class-string<DomainError> $error */
@@ -172,16 +173,17 @@ final class ShoppingCartTest extends TestCase
         self::assertSame([['TSHIRT', 'TSHIRT-BLACK-XL', 5]], $this->itemsAsArray());
     }
 
-    /** @return iterable<string, array{int}> */
+    /** @return iterable<string, array{int, string}> */
     public static function invalidQuantities(): iterable
     {
-        yield 'zero is not a removal' => [0];
-        yield 'negative' => [-1];
+        yield 'zero is not a removal' => [0, 'quantity must be a positive integer, got 0.'];
+        yield 'negative' => [-1, 'quantity must be a positive integer, got -1.'];
+        yield 'above maximum' => [1000, 'quantity must be at most 999, got 1000.'];
     }
 
     #[Test]
     #[DataProvider('invalidQuantities')]
-    public function updatingToAnInvalidQuantityFailsAndKeepsTheItem(int $quantity): void
+    public function updatingToAnInvalidQuantityFailsAndKeepsTheItem(int $quantity, string $message): void
     {
         $this->cart->addItem('TSHIRT', 'TSHIRT-BLACK-XL', 2);
 
@@ -189,7 +191,7 @@ final class ShoppingCartTest extends TestCase
             $this->cart->updateQuantity('TSHIRT', 'TSHIRT-BLACK-XL', $quantity);
             self::fail('Expected an invalid argument.');
         } catch (InvalidArgument $exception) {
-            self::assertSame("quantity must be a positive integer, got {$quantity}.", $exception->getMessage());
+            self::assertSame($message, $exception->getMessage());
         }
 
         self::assertSame([['TSHIRT', 'TSHIRT-BLACK-XL', 2]], $this->itemsAsArray());
@@ -231,6 +233,25 @@ final class ShoppingCartTest extends TestCase
 
         self::assertSame(
             [['BOOK', 'BOOK-PAPERBACK', 1], ['TSHIRT', 'TSHIRT-BLACK-M', 3]],
+            $this->itemsAsArray(),
+        );
+    }
+
+    #[Test]
+    public function aMergeAboveTheMaximumQuantityFailsAndKeepsBothLines(): void
+    {
+        $this->cart->addItem('TSHIRT', 'TSHIRT-BLACK-M', 500);
+        $this->cart->addItem('TSHIRT', 'TSHIRT-BLACK-XL', 500);
+
+        try {
+            $this->cart->changeVariation('TSHIRT', 'TSHIRT-BLACK-XL', 'TSHIRT-BLACK-M');
+            self::fail('Expected an invalid argument.');
+        } catch (InvalidArgument $exception) {
+            self::assertSame('quantity must be at most 999, got 1000.', $exception->getMessage());
+        }
+
+        self::assertSame(
+            [['TSHIRT', 'TSHIRT-BLACK-M', 500], ['TSHIRT', 'TSHIRT-BLACK-XL', 500]],
             $this->itemsAsArray(),
         );
     }
