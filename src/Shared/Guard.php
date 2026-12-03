@@ -6,10 +6,18 @@ namespace App\Shared;
 
 final class Guard
 {
+    /**
+     * Identifiers and codes are matched exactly, so they must be non-empty and must not carry
+     * surrounding whitespace that would make them silently not found.
+     */
     public static function identifier(string $value, string $field): string
     {
         if (trim($value) === '') {
             throw new InvalidArgument("{$field} must be a non-empty string.");
+        }
+
+        if (trim($value) !== $value) {
+            throw new InvalidArgument("{$field} must not have leading or trailing whitespace.");
         }
 
         return $value;

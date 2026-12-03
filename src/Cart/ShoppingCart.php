@@ -76,6 +76,7 @@ final class ShoppingCart
     public function changeVariation(string $productId, string $fromVariationId, string $toVariationId): void
     {
         $index = $this->requireIndexOf($productId, $fromVariationId);
+        Guard::identifier($toVariationId, 'variationId');
         if ($fromVariationId === $toVariationId) {
             return;
         }
@@ -94,12 +95,12 @@ final class ShoppingCart
 
     public function setShippingMethod(string $code): void
     {
-        $this->shippingMethod = $this->shippingMethods->get($code);
+        $this->shippingMethod = $this->shippingMethods->get(Guard::identifier($code, 'shippingMethod'));
     }
 
     public function setPaymentMethod(string $code): void
     {
-        $this->paymentMethod = $this->paymentMethods->get($code);
+        $this->paymentMethod = $this->paymentMethods->get(Guard::identifier($code, 'paymentMethod'));
     }
 
     /**
@@ -109,7 +110,7 @@ final class ShoppingCart
     public function applyPromotion(string $code): void
     {
         $previous = $this->promotion;
-        $this->promotion = $this->promotions->get($code);
+        $this->promotion = $this->promotions->get(Guard::identifier($code, 'promotionCode'));
 
         try {
             $this->calculate();
@@ -164,6 +165,9 @@ final class ShoppingCart
 
     private function requireIndexOf(string $productId, string $variationId): int
     {
+        Guard::identifier($productId, 'productId');
+        Guard::identifier($variationId, 'variationId');
+
         return $this->indexOf($productId, $variationId) ?? throw CartException::itemNotFound($productId, $variationId);
     }
 }
