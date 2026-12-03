@@ -60,11 +60,11 @@ final class ShoppingCart
     }
 
     /**
-     * Sets a new positive quantity; use removeItem() to remove an item.
+     * Sets a new quantity (1 to CartItem::MAX_QUANTITY); use removeItem() to remove an item.
      */
     public function updateQuantity(string $productId, string $variationId, int $quantity): void
     {
-        Guard::positive($quantity, 'quantity');
+        CartItem::validQuantity($quantity);
 
         $index = $this->requireIndexOf($productId, $variationId);
         $this->items[$index] = $this->items[$index]->withQuantity($quantity);

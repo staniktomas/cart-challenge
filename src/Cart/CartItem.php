@@ -9,6 +9,8 @@ use App\Shared\InvalidArgument;
 
 final readonly class CartItem
 {
+    public const int MAX_QUANTITY = 999;
+
     public function __construct(
         public string $productId,
         public string $variationId,
@@ -16,7 +18,18 @@ final readonly class CartItem
     ) {
         Guard::notBlank($productId, 'productId');
         Guard::notBlank($variationId, 'variationId');
+        self::validQuantity($quantity);
+    }
+
+    public static function validQuantity(int $quantity): int
+    {
         Guard::positive($quantity, 'quantity');
+
+        if ($quantity > self::MAX_QUANTITY) {
+            throw new InvalidArgument('quantity must be at most ' . self::MAX_QUANTITY . ", got {$quantity}.");
+        }
+
+        return $quantity;
     }
 
     public function matches(string $productId, string $variationId): bool
@@ -31,13 +44,8 @@ final readonly class CartItem
 
     public function addQuantity(int $quantity): self
     {
-        Guard::positive($quantity, 'quantity');
-
-        if ($this->quantity > PHP_INT_MAX - $quantity) {
-            throw new InvalidArgument('Quantity overflow.');
-        }
-
-        return $this->withQuantity($this->quantity + $quantity);
+        // Both operands are at most MAX_QUANTITY, so the sum cannot overflow.
+        return $this->withQuantity($this->quantity + self::validQuantity($quantity));
     }
 
     public function withVariation(string $variationId): self
