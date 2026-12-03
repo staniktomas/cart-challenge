@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Catalog;
 
 use App\Shared\ArrayRecord;
+use App\Shared\Guard;
 use App\Shared\InvalidArgument;
 use App\Shared\Money;
 use App\Shared\VatRate;
@@ -12,19 +13,20 @@ use App\Shared\VatRate;
 final class InMemoryProductRepository implements ProductRepository
 {
     /** @var array<string, Product> */
-    private array $products = [];
+    private array $products;
 
     /** @var array<string, string> variation ID => owning product ID */
     private array $variationOwners = [];
 
     public function __construct(Product ...$products)
     {
-        foreach ($products as $product) {
-            if (isset($this->products[$product->id])) {
-                throw new InvalidArgument("Duplicate product \"{$product->id}\" in catalog.");
-            }
-            $this->products[$product->id] = $product;
+        $this->products = Guard::uniqueIndex(
+            $products,
+            static fn (Product $product): string => $product->id,
+            'Duplicate product "{key}" in catalog.',
+        );
 
+        foreach ($products as $product) {
             foreach ($product->variations() as $variation) {
                 $owner = $this->variationOwners[$variation->id] ?? null;
                 if ($owner !== null) {

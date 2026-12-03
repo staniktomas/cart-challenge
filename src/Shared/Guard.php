@@ -23,4 +23,26 @@ final class Guard
 
         return $value;
     }
+
+    /**
+     * Indexes items by key, rejecting duplicates; "{key}" in the message is replaced by the duplicate key.
+     *
+     * @template T
+     * @param iterable<T> $items
+     * @param callable(T): (int|string) $key
+     * @return array<array-key, T>
+     */
+    public static function uniqueIndex(iterable $items, callable $key, string $duplicateMessage): array
+    {
+        $index = [];
+        foreach ($items as $item) {
+            $itemKey = $key($item);
+            if (array_key_exists($itemKey, $index)) {
+                throw new InvalidArgument(strtr($duplicateMessage, ['{key}' => (string) $itemKey]));
+            }
+            $index[$itemKey] = $item;
+        }
+
+        return $index;
+    }
 }

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Catalog;
 
 use App\Shared\Guard;
-use App\Shared\InvalidArgument;
 use App\Shared\VatRate;
 
 final readonly class Product
@@ -21,14 +20,11 @@ final readonly class Product
     ) {
         Guard::notBlank($id, 'productId');
 
-        $indexed = [];
-        foreach ($variations as $variation) {
-            if (isset($indexed[$variation->id])) {
-                throw new InvalidArgument("Product \"{$id}\" has duplicate variation \"{$variation->id}\".");
-            }
-            $indexed[$variation->id] = $variation;
-        }
-        $this->variations = $indexed;
+        $this->variations = Guard::uniqueIndex(
+            $variations,
+            static fn (ProductVariation $variation): string => $variation->id,
+            "Product \"{$id}\" has duplicate variation \"{key}\".",
+        );
     }
 
     public function variation(string $variationId): ?ProductVariation
