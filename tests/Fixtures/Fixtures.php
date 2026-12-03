@@ -7,6 +7,10 @@ namespace App\Tests\Fixtures;
 use App\Catalog\InMemoryProductRepository;
 use App\Checkout\InMemoryPaymentMethodRepository;
 use App\Checkout\InMemoryShippingMethodRepository;
+use App\Pricing\PricedLine;
+use App\Pricing\PricedLines;
+use App\Shared\Money;
+use App\Shared\VatRate;
 
 final class Fixtures
 {
@@ -26,5 +30,22 @@ final class Fixtures
     public static function paymentMethods(): InMemoryPaymentMethodRepository
     {
         return InMemoryPaymentMethodRepository::fromArray(require self::CONFIG_DIR . '/payment_methods.php');
+    }
+
+    public static function line(string $productId, int $unitNetPrice, int $quantity = 1, int $vatRate = 20): PricedLine
+    {
+        return new PricedLine(
+            $productId,
+            "{$productId}-VARIATION",
+            $quantity,
+            Money::cents($unitNetPrice),
+            new VatRate($vatRate),
+        );
+    }
+
+    /** T-shirt EUR 50.00 (VAT 20) and book EUR 30.00 (VAT 10), as in the promotion examples. */
+    public static function tshirtAndBookLines(): PricedLines
+    {
+        return PricedLines::of(self::line('TSHIRT', 2500, 2), self::line('BOOK', 3000, 1, 10));
     }
 }
