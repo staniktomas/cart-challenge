@@ -1,0 +1,69 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Unit\Shared;
+
+use App\Shared\DomainError;
+use App\Shared\Guard;
+use App\Shared\InvalidArgument;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\TestCase;
+
+#[CoversClass(Guard::class)]
+final class GuardTest extends TestCase
+{
+    #[Test]
+    public function itAcceptsNonBlankIdentifiers(): void
+    {
+        self::assertSame('TSHIRT', Guard::notBlank('TSHIRT', 'productId'));
+    }
+
+    #[Test]
+    #[DataProvider('blankValues')]
+    public function itRejectsBlankIdentifiers(string $value): void
+    {
+        $this->expectException(InvalidArgument::class);
+        $this->expectExceptionMessage('productId must be a non-empty string.');
+
+        Guard::notBlank($value, 'productId');
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function blankValues(): iterable
+    {
+        yield 'empty' => [''];
+        yield 'whitespace' => ["  \t"];
+    }
+
+    #[Test]
+    public function itAcceptsPositiveIntegers(): void
+    {
+        self::assertSame(1, Guard::positive(1, 'quantity'));
+    }
+
+    #[Test]
+    #[DataProvider('nonPositiveValues')]
+    public function itRejectsNonPositiveIntegers(int $value): void
+    {
+        $this->expectException(InvalidArgument::class);
+        $this->expectExceptionMessage("quantity must be a positive integer, got {$value}.");
+
+        Guard::positive($value, 'quantity');
+    }
+
+    /** @return iterable<string, array{int}> */
+    public static function nonPositiveValues(): iterable
+    {
+        yield 'zero' => [0];
+        yield 'negative' => [-1];
+    }
+
+    #[Test]
+    public function validationErrorsAreDomainErrors(): void
+    {
+        self::assertInstanceOf(DomainError::class, new InvalidArgument('x'));
+    }
+}
