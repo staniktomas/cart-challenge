@@ -34,7 +34,7 @@ $cart = new ShoppingCart(
     $products,
     InMemoryShippingMethodRepository::fromArray(require "{$root}/config/shipping_methods.php"),
     InMemoryPaymentMethodRepository::fromArray(require "{$root}/config/payment_methods.php"),
-    InMemoryPromotionRepository::fromArray(require "{$root}/config/promotions.php"),
+    InMemoryPromotionRepository::fromArray(require "{$root}/config/promotions.php", $strategies),
     new PriceCalculator($products, $strategies),
 );
 

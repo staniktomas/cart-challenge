@@ -68,6 +68,20 @@ final class InMemoryPromotionRepositoryTest extends TestCase
         yield 'empty product ids' => [[[...$book500, 'productIds' => []]], 'Invalid promotion record: "productIds" must be a non-empty list of strings or null.'];
         yield 'non-string product ids' => [[[...$book500, 'productIds' => [42]]], 'Invalid promotion record: "productIds" must be a non-empty list of strings or null.'];
         yield 'missing type' => [[['code' => 'X', 'value' => 1, 'productIds' => null]], 'Invalid promotion record: "type" must be a string.'];
+        yield 'percentage above hundred' => [[['code' => 'SAVE150', 'type' => 'percentage', 'value' => 150, 'productIds' => null]], 'Promotion "SAVE150" percentage must be between 1 and 100, got 150.'];
+        yield 'product percentage above hundred' => [[['code' => 'TSHIRT101', 'type' => 'product_percentage', 'value' => 101, 'productIds' => ['TSHIRT']]], 'Promotion "TSHIRT101" percentage must be between 1 and 100, got 101.'];
+    }
+
+    #[Test]
+    public function itRejectsPromotionTypesWithoutAStrategyWhenLoading(): void
+    {
+        $this->expectException(PromotionException::class);
+        $this->expectExceptionMessage('Promotion "BOGO" has unsupported type "buy_one_get_one".');
+
+        InMemoryPromotionRepository::fromArray(
+            [['code' => 'BOGO', 'type' => 'buy_one_get_one', 'value' => 1, 'productIds' => null]],
+            Fixtures::promotionStrategies(),
+        );
     }
 
     /** @param array<mixed> $config */
@@ -78,6 +92,6 @@ final class InMemoryPromotionRepositoryTest extends TestCase
         $this->expectException(InvalidArgument::class);
         $this->expectExceptionMessage($message);
 
-        InMemoryPromotionRepository::fromArray($config);
+        InMemoryPromotionRepository::fromArray($config, Fixtures::promotionStrategies());
     }
 }

@@ -43,7 +43,10 @@ final class Fixtures
 
     public static function promotions(): InMemoryPromotionRepository
     {
-        return InMemoryPromotionRepository::fromArray(require self::CONFIG_DIR . '/promotions.php');
+        return InMemoryPromotionRepository::fromArray(
+            require self::CONFIG_DIR . '/promotions.php',
+            self::promotionStrategies(),
+        );
     }
 
     public static function promotionStrategies(): PromotionStrategyResolver

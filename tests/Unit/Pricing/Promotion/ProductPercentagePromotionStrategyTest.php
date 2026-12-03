@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Pricing\Promotion;
 
 use App\Pricing\PricedLines;
+use App\Pricing\Promotion\PercentagePromotionStrategy;
+use App\Shared\InvalidArgument;
 use App\Pricing\Promotion\ProductLinesPromotionStrategy;
 use App\Pricing\Promotion\ProductPercentagePromotionStrategy;
 use App\Pricing\Promotion\Promotion;
@@ -16,6 +18,7 @@ use PHPUnit\Framework\TestCase;
 
 #[CoversClass(ProductPercentagePromotionStrategy::class)]
 #[CoversClass(ProductLinesPromotionStrategy::class)]
+#[CoversClass(PercentagePromotionStrategy::class)]
 #[CoversClass(PromotionException::class)]
 final class ProductPercentagePromotionStrategyTest extends TestCase
 {
@@ -82,6 +85,17 @@ final class ProductPercentagePromotionStrategyTest extends TestCase
         $this->expectExceptionMessage('Promotion "TSHIRT20" does not apply to any product in the cart.');
 
         $this->strategy->calculateDiscount($this->tshirt20, $books);
+    }
+
+    #[Test]
+    public function itValidatesThePercentage(): void
+    {
+        $this->strategy->assertValid($this->tshirt20);
+
+        $this->expectException(InvalidArgument::class);
+        $this->expectExceptionMessage('Promotion "TSHIRT101" percentage must be between 1 and 100, got 101.');
+
+        $this->strategy->assertValid(new Promotion('TSHIRT101', 'product_percentage', 101, ['TSHIRT']));
     }
 
     #[Test]

@@ -13,6 +13,7 @@ use App\Pricing\Promotion\Promotion;
 use App\Pricing\Promotion\PromotionException;
 use App\Pricing\Promotion\PromotionStrategy;
 use App\Pricing\Promotion\PromotionStrategyResolver;
+use App\Shared\InvalidArgument;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -63,10 +64,37 @@ final class PromotionStrategyResolverTest extends TestCase
             {
                 return Discount::none();
             }
+
+            public function assertValid(Promotion $promotion): void
+            {
+            }
         };
         $resolver = new PromotionStrategyResolver([$override, new OrderPercentagePromotionStrategy()]);
 
         self::assertSame($override, $resolver->resolve(new Promotion('SAVE10', 'percentage', 10, null)));
+    }
+
+    #[Test]
+    public function itValidatesAPromotionWithItsStrategy(): void
+    {
+        $resolver = new PromotionStrategyResolver([new OrderPercentagePromotionStrategy()]);
+        $resolver->assertValid(new Promotion('SAVE10', 'percentage', 10, null));
+
+        $this->expectException(InvalidArgument::class);
+        $this->expectExceptionMessage('Promotion "SAVE150" percentage must be between 1 and 100, got 150.');
+
+        $resolver->assertValid(new Promotion('SAVE150', 'percentage', 150, null));
+    }
+
+    #[Test]
+    public function validatingAnUnsupportedTypeFails(): void
+    {
+        $resolver = new PromotionStrategyResolver([new OrderPercentagePromotionStrategy()]);
+
+        $this->expectException(PromotionException::class);
+        $this->expectExceptionMessage('Promotion "BOGO" has unsupported type "buy_one_get_one".');
+
+        $resolver->assertValid(new Promotion('BOGO', 'buy_one_get_one', 1, null));
     }
 
     #[Test]

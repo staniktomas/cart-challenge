@@ -6,6 +6,7 @@ namespace App\Tests\Unit\Pricing\Promotion;
 
 use App\Pricing\PricedLines;
 use App\Pricing\Promotion\OrderPercentagePromotionStrategy;
+use App\Pricing\Promotion\PercentagePromotionStrategy;
 use App\Pricing\Promotion\ProductLinesPromotionStrategy;
 use App\Pricing\Promotion\Promotion;
 use App\Pricing\Promotion\PromotionException;
@@ -17,6 +18,7 @@ use PHPUnit\Framework\TestCase;
 
 #[CoversClass(OrderPercentagePromotionStrategy::class)]
 #[CoversClass(ProductLinesPromotionStrategy::class)]
+#[CoversClass(PercentagePromotionStrategy::class)]
 #[CoversClass(PromotionException::class)]
 final class OrderPercentagePromotionStrategyTest extends TestCase
 {
@@ -72,6 +74,17 @@ final class OrderPercentagePromotionStrategyTest extends TestCase
 
         self::assertSame(5000, $discount->forLine(0)->cents);
         self::assertSame(3000, $discount->forLine(1)->cents);
+    }
+
+    #[Test]
+    public function itValidatesThePercentage(): void
+    {
+        $this->strategy->assertValid(new Promotion('FREE', 'percentage', 100, null));
+
+        $this->expectException(InvalidArgument::class);
+        $this->expectExceptionMessage('Promotion "TOO_MUCH" percentage must be between 1 and 100, got 150.');
+
+        $this->strategy->assertValid(new Promotion('TOO_MUCH', 'percentage', 150, null));
     }
 
     #[Test]

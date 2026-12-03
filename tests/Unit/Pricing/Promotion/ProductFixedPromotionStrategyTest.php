@@ -78,6 +78,15 @@ final class ProductFixedPromotionStrategyTest extends TestCase
     }
 
     #[Test]
+    public function anyPositiveFixedAmountIsValid(): void
+    {
+        $this->expectNotToPerformAssertions();
+
+        $this->strategy->assertValid($this->book500);
+        $this->strategy->assertValid(new Promotion('HUGE', 'product_fixed', PHP_INT_MAX, ['BOOK']));
+    }
+
+    #[Test]
     public function aCartWithoutBooksIsNotEligible(): void
     {
         $this->expectException(PromotionException::class);
