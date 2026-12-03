@@ -117,12 +117,35 @@ final class InMemoryProductRepositoryTest extends TestCase
         $variation = ['id' => 'V', 'price' => 100, 'available' => true];
         $product = ['id' => 'P', 'name' => 'Product', 'vatRate' => 20, 'variations' => [$variation]];
 
-        yield 'missing products' => [[], 'Invalid catalog record: "products" must be a list of records.'];
-        yield 'missing product name' => [['products' => [[...$product, 'name' => null]]], 'Invalid product record: "name" must be a string.'];
-        yield 'negative price' => [['products' => [[...$product, 'variations' => [[...$variation, 'price' => -1]]]]], 'Money amount cannot be negative, got -1.'];
-        yield 'padded product id' => [['products' => [[...$product, 'id' => 'P ']]], 'productId must not have leading or trailing whitespace.'];
-        yield 'invalid vat rate' => [['products' => [[...$product, 'vatRate' => 120]]], 'VAT rate must be between 0 and 100, got 120.'];
-        yield 'availability not boolean' => [['products' => [[...$product, 'variations' => [[...$variation, 'available' => 'yes']]]]], 'Invalid variation record: "available" must be a boolean.'];
+        $catalog = static fn (array $product): array => ['currency' => 'EUR', 'products' => [$product]];
+
+        yield 'missing currency' => [['products' => [$product]], 'Invalid catalog record: "currency" must be a string.'];
+        yield 'other currency' => [['currency' => 'USD', 'products' => [$product]], 'Catalog currency must be "EUR", got "USD".'];
+        yield 'currency is case-sensitive' => [['currency' => 'eur', 'products' => [$product]], 'Catalog currency must be "EUR", got "eur".'];
+        yield 'missing products' => [['currency' => 'EUR'], 'Invalid catalog record: "products" must be a list of records.'];
+        yield 'missing product name' => [$catalog([...$product, 'name' => null]), 'Invalid product record: "name" must be a string.'];
+        yield 'negative price' => [$catalog([...$product, 'variations' => [[...$variation, 'price' => -1]]]), 'Money amount cannot be negative, got -1.'];
+        yield 'float price' => [$catalog([...$product, 'variations' => [[...$variation, 'price' => 19.99]]]), 'Invalid variation record: "price" must be an integer.'];
+        yield 'padded product id' => [$catalog([...$product, 'id' => 'P ']), 'productId must not have leading or trailing whitespace.'];
+        yield 'invalid vat rate' => [$catalog([...$product, 'vatRate' => 120]), 'VAT rate must be between 0 and 100, got 120.'];
+        yield 'availability not boolean' => [$catalog([...$product, 'variations' => [[...$variation, 'available' => 'yes']]]), 'Invalid variation record: "available" must be a boolean.'];
+    }
+
+    #[Test]
+    public function numericStringIdentifiersWork(): void
+    {
+        $repository = InMemoryProductRepository::fromArray(['currency' => 'EUR', 'products' => [
+            ['id' => '100', 'name' => 'A', 'vatRate' => 20, 'variations' => [['id' => '200', 'price' => 1, 'available' => true]]],
+            ['id' => '101', 'name' => 'B', 'vatRate' => 20, 'variations' => [['id' => '201', 'price' => 2, 'available' => true]]],
+        ]]);
+
+        self::assertSame('200', $repository->getVariation('100', '200')->id);
+        self::assertSame('100', $repository->getProduct('100')->id);
+
+        $this->expectException(CatalogException::class);
+        $this->expectExceptionMessage('Variation "201" belongs to product "101", not "100".');
+
+        $repository->getVariation('100', '201');
     }
 
     /** @param array<mixed> $catalog */
