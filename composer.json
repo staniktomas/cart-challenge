@@ -19,7 +19,16 @@
     },
     "scripts": {
         "test": "phpunit",
-        "coverage": "XDEBUG_MODE=coverage phpunit --coverage-text --coverage-html coverage"
+        "coverage": [
+            "@putenv XDEBUG_MODE=coverage",
+            "phpunit --coverage-text --coverage-html coverage"
+        ],
+        "demo": "@php bin/demo.php"
+    },
+    "scripts-descriptions": {
+        "test": "Run the PHPUnit test suite",
+        "coverage": "Run the tests with a coverage report (text + HTML in coverage/)",
+        "demo": "Print the worked example price breakdown as JSON"
     },
     "config": {
         "sort-packages": true

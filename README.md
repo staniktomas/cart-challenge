@@ -2,14 +2,136 @@
 
 A framework-independent shopping cart domain in PHP 8.4+, built test-first with PHPUnit and 100 % code coverage.
 
-## Setup
+## Quick start
 
 ```bash
 composer install
 composer test        # run the test suite
-composer coverage    # text summary + HTML report in coverage/ (requires Xdebug)
-php bin/demo.php     # prints the worked example price breakdown as JSON
+composer coverage    # text summary + HTML report in coverage/ (needs Xdebug or PCOV)
+composer demo        # print the worked example price breakdown as JSON
 ```
+
+## Tester guide
+
+### 1. Prerequisites
+
+| Tool               | Version      | Check with           |
+|--------------------|--------------|----------------------|
+| PHP (CLI)          | 8.4 or newer | `php -v`             |
+| Composer           | 2.x          | `composer --version` |
+| Xdebug or PCOV     | any recent   | `php -m`             |
+
+The tests and the demo only need PHP and Composer. A coverage driver (Xdebug or PCOV) is required for the
+coverage report only.
+
+**Install PHP and Composer**
+
+- macOS (Homebrew): `brew install php composer`
+- Ubuntu/Debian: `sudo add-apt-repository ppa:ondrej/php && sudo apt update && sudo apt install php8.4-cli php8.4-xml php8.4-mbstring unzip`,
+  then install Composer from <https://getcomposer.org/download/>
+- Windows: install PHP 8.4 from <https://windows.php.net/download/> and add it to `PATH`, then run the
+  Composer installer from <https://getcomposer.org/download/>
+
+**Install a coverage driver** (pick one)
+
+- Xdebug: `pecl install xdebug` (macOS/Linux), `sudo apt install php8.4-xdebug` (Ubuntu), or the DLL
+  suggested by <https://xdebug.org/wizard> (Windows)
+- PCOV (faster, coverage only): `pecl install pcov` or `sudo apt install php8.4-pcov`
+
+Afterwards `php -m` must list `xdebug` or `pcov`.
+
+### 2. Install the project
+
+```bash
+git clone <repository-url> shopping-cart   # or unpack the delivered archive
+cd shopping-cart
+composer install
+```
+
+`composer install` installs PHPUnit into `vendor/` at the exact versions locked in `composer.lock`, and
+sets up autoloading. No database, web server or environment variables are needed.
+
+### 3. Run the tests
+
+```bash
+composer test
+```
+
+Expected result (the counts grow as tests are added):
+
+```
+OK (246 tests, 670 assertions)
+```
+
+Useful variations:
+
+```bash
+vendor/bin/phpunit --testdox                          # readable list of every behaviour under test
+vendor/bin/phpunit --filter ShoppingCartTest          # one test class
+vendor/bin/phpunit --filter 'freeShipping'            # tests whose name matches
+vendor/bin/phpunit tests/Acceptance                   # only the end-to-end worked example
+```
+
+On Windows use `vendor\bin\phpunit` instead of `vendor/bin/phpunit`.
+
+### 4. Check code coverage
+
+```bash
+composer coverage
+```
+
+The summary at the end must show:
+
+```
+  Classes:  100.00% (32/32)
+  Methods:  100.00% (125/125)
+  Lines:    100.00% (371/371)
+```
+
+The browsable HTML report is written to `coverage/index.html`; open it in a browser to see the coverage
+of each file and line. Every test declares `#[CoversClass]`, so a class only counts as covered by tests
+written for it.
+
+### 5. Run the demo
+
+```bash
+composer demo
+```
+
+It runs the usage flow from the assignment (2 × T-shirt, 1 × book, COURIER, CASH_ON_DELIVERY, TSHIRT20) and
+prints the price breakdown. The output must match the example in the assignment, ending with
+`"grossTotal": 7871`.
+
+To try your own scenario, edit the cart operations in `bin/demo.php`. The catalog is in
+`products.json`, and shipping methods, payment methods and promotions are in `config/*.php`. An invalid
+operation stops the script with an uncaught domain error that explains the problem. For example, adding
+`TSHIRT-RED-XL` reports:
+
+```
+Uncaught App\Catalog\CatalogException: Variation "TSHIRT-RED-XL" of product "TSHIRT" is not available.
+```
+
+### 6. Where to look
+
+| What                                      | Where                                                  |
+|-------------------------------------------|--------------------------------------------------------|
+| Expected JSON from the assignment         | `tests/Acceptance/WorkedExampleTest.php`               |
+| Cart operations and their error cases     | `tests/Unit/Cart/ShoppingCartTest.php`                 |
+| Totals, VAT, free shipping, invariants    | `tests/Unit/Pricing/PriceCalculatorTest.php`           |
+| Promotion rules                           | `tests/Unit/Pricing/Promotion/*StrategyTest.php`       |
+| Discount split and rounding               | `tests/Unit/Pricing/Promotion/DiscountAllocatorTest.php` |
+| Catalog lookup errors                     | `tests/Unit/Catalog/InMemoryProductRepositoryTest.php` |
+| TDD history (red → green commits)         | `git log --oneline`                                    |
+
+### 7. Troubleshooting
+
+| Symptom                                                         | Fix                                                                                 |
+|-----------------------------------------------------------------|-------------------------------------------------------------------------------------|
+| `Your requirements could not be resolved` / `php >=8.4` error  | Your PHP is older than 8.4. Upgrade, and check that `php -v` uses the new binary.   |
+| `No code coverage driver available`                             | Install Xdebug or PCOV (step 1) and confirm it appears in `php -m`.                 |
+| Coverage runs but reports 0 % with Xdebug                       | Run through `composer coverage`, which sets `XDEBUG_MODE=coverage` for you.         |
+| `vendor/autoload.php` not found                                 | Run `composer install` in the project root first.                                   |
+| `composer` asks to unzip / download fails                       | Install `unzip` (Linux), or let Composer fall back to source with `--prefer-source`. |
 
 ## Usage
 
