@@ -15,6 +15,6 @@ final readonly class PaymentMethod
         public Money $netPrice,
         public VatRate $vatRate,
     ) {
-        Guard::notBlank($code, 'paymentMethod');
+        Guard::identifier($code, 'paymentMethod');
     }
 }

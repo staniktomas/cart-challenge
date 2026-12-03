@@ -117,6 +117,46 @@ final class ShoppingCartTest extends TestCase
         self::assertSame([['BOOK', 'BOOK-PAPERBACK', 1]], $this->itemsAsArray());
     }
 
+    /** @return iterable<string, array{\Closure(ShoppingCart): void, string}> */
+    public static function invalidIdentifiers(): iterable
+    {
+        yield 'add padded product' => [static fn (ShoppingCart $cart) => $cart->addItem(' TSHIRT', 'TSHIRT-BLACK-XL', 1), 'productId must not have leading or trailing whitespace.'];
+        yield 'remove blank product' => [static fn (ShoppingCart $cart) => $cart->removeItem('', 'TSHIRT-BLACK-XL'), 'productId must be a non-empty string.'];
+        yield 'remove blank variation' => [static fn (ShoppingCart $cart) => $cart->removeItem('TSHIRT', ' '), 'variationId must be a non-empty string.'];
+        yield 'update padded variation' => [static fn (ShoppingCart $cart) => $cart->updateQuantity('TSHIRT', 'TSHIRT-BLACK-XL ', 1), 'variationId must not have leading or trailing whitespace.'];
+        yield 'change from blank variation' => [static fn (ShoppingCart $cart) => $cart->changeVariation('TSHIRT', '', 'TSHIRT-BLACK-M'), 'variationId must be a non-empty string.'];
+        yield 'change to blank variation' => [static fn (ShoppingCart $cart) => $cart->changeVariation('TSHIRT', 'TSHIRT-BLACK-XL', ''), 'variationId must be a non-empty string.'];
+        yield 'change to padded variation' => [static fn (ShoppingCart $cart) => $cart->changeVariation('TSHIRT', 'TSHIRT-BLACK-XL', ' TSHIRT-BLACK-M'), 'variationId must not have leading or trailing whitespace.'];
+        yield 'blank shipping' => [static fn (ShoppingCart $cart) => $cart->setShippingMethod(''), 'shippingMethod must be a non-empty string.'];
+        yield 'padded payment' => [static fn (ShoppingCart $cart) => $cart->setPaymentMethod(' CARD'), 'paymentMethod must not have leading or trailing whitespace.'];
+        yield 'blank promotion' => [static fn (ShoppingCart $cart) => $cart->applyPromotion(' '), 'promotionCode must be a non-empty string.'];
+    }
+
+    /** @param \Closure(ShoppingCart): void $operation */
+    #[Test]
+    #[DataProvider('invalidIdentifiers')]
+    public function invalidIdentifiersAreRejectedBeforeAnyLookup(\Closure $operation, string $message): void
+    {
+        $this->cart->addItem('TSHIRT', 'TSHIRT-BLACK-XL', 2);
+        $this->cart->setShippingMethod('COURIER');
+        $this->cart->setPaymentMethod('CARD');
+        $this->cart->applyPromotion('SAVE10');
+        $before = $this->cart->calculate();
+
+        try {
+            $operation($this->cart);
+            self::fail('Expected an invalid argument.');
+        } catch (InvalidArgument $exception) {
+            self::assertSame($message, $exception->getMessage());
+        }
+
+        self::assertSame([['TSHIRT', 'TSHIRT-BLACK-XL', 2]], $this->itemsAsArray());
+        self::assertSame('COURIER', $this->cart->shippingMethod()?->code);
+        self::assertSame('CARD', $this->cart->paymentMethod()?->code);
+        self::assertSame('SAVE10', $this->cart->promotion()?->code);
+        self::assertEquals($before, $this->cart->calculate());
+    }
+
     #[Test]
     public function itRemovesItems(): void
     {

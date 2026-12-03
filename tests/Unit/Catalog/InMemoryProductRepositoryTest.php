@@ -120,6 +120,7 @@ final class InMemoryProductRepositoryTest extends TestCase
         yield 'missing products' => [[], 'Invalid catalog record: "products" must be a list of records.'];
         yield 'missing product name' => [['products' => [[...$product, 'name' => null]]], 'Invalid product record: "name" must be a string.'];
         yield 'negative price' => [['products' => [[...$product, 'variations' => [[...$variation, 'price' => -1]]]]], 'Money amount cannot be negative, got -1.'];
+        yield 'padded product id' => [['products' => [[...$product, 'id' => 'P ']]], 'productId must not have leading or trailing whitespace.'];
         yield 'invalid vat rate' => [['products' => [[...$product, 'vatRate' => 120]]], 'VAT rate must be between 0 and 100, got 120.'];
         yield 'availability not boolean' => [['products' => [[...$product, 'variations' => [[...$variation, 'available' => 'yes']]]]], 'Invalid variation record: "available" must be a boolean.'];
     }

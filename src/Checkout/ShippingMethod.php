@@ -19,7 +19,7 @@ final readonly class ShippingMethod
         public VatRate $vatRate,
         public ?Money $freeFrom,
     ) {
-        Guard::notBlank($code, 'shippingMethod');
+        Guard::identifier($code, 'shippingMethod');
     }
 
     public function netPriceFor(Money $discountedProductsNetSubtotal): Money

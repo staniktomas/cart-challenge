@@ -6,7 +6,7 @@ namespace App\Shared;
 
 final class Guard
 {
-    public static function notBlank(string $value, string $field): string
+    public static function identifier(string $value, string $field): string
     {
         if (trim($value) === '') {
             throw new InvalidArgument("{$field} must be a non-empty string.");

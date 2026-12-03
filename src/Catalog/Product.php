@@ -18,7 +18,7 @@ final readonly class Product
         public VatRate $vatRate,
         ProductVariation ...$variations,
     ) {
-        Guard::notBlank($id, 'productId');
+        Guard::identifier($id, 'productId');
 
         $this->variations = Guard::uniqueIndex(
             $variations,

@@ -16,8 +16,8 @@ final readonly class CartItem
         public string $variationId,
         public int $quantity,
     ) {
-        Guard::notBlank($productId, 'productId');
-        Guard::notBlank($variationId, 'variationId');
+        Guard::identifier($productId, 'productId');
+        Guard::identifier($variationId, 'variationId');
         self::validQuantity($quantity);
     }
 

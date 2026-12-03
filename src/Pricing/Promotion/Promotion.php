@@ -19,15 +19,15 @@ final readonly class Promotion
         public int $value,
         public ?array $productIds,
     ) {
-        Guard::notBlank($code, 'promotionCode');
-        Guard::notBlank($type, 'promotionType');
+        Guard::identifier($code, 'promotionCode');
+        Guard::identifier($type, 'promotionType');
         Guard::positive($value, 'promotionValue');
 
         if ($productIds === []) {
             throw new InvalidArgument("Promotion \"{$code}\" must target at least one product, or null for all products.");
         }
         foreach ($productIds ?? [] as $productId) {
-            Guard::notBlank($productId, 'productId');
+            Guard::identifier($productId, 'productId');
         }
     }
 

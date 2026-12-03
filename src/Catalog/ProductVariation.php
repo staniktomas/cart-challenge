@@ -14,6 +14,6 @@ final readonly class ProductVariation
         public Money $price,
         public bool $available,
     ) {
-        Guard::notBlank($id, 'variationId');
+        Guard::identifier($id, 'variationId');
     }
 }

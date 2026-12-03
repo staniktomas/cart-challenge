@@ -18,7 +18,7 @@ final class GuardTest extends TestCase
     #[Test]
     public function itAcceptsNonBlankIdentifiers(): void
     {
-        self::assertSame('TSHIRT', Guard::notBlank('TSHIRT', 'productId'));
+        self::assertSame('TSHIRT', Guard::identifier('TSHIRT', 'productId'));
     }
 
     #[Test]
@@ -28,7 +28,7 @@ final class GuardTest extends TestCase
         $this->expectException(InvalidArgument::class);
         $this->expectExceptionMessage('productId must be a non-empty string.');
 
-        Guard::notBlank($value, 'productId');
+        Guard::identifier($value, 'productId');
     }
 
     /** @return iterable<string, array{string}> */
@@ -36,6 +36,29 @@ final class GuardTest extends TestCase
     {
         yield 'empty' => [''];
         yield 'whitespace' => ["  \t"];
+    }
+
+    #[Test]
+    #[DataProvider('paddedValues')]
+    public function itRejectsIdentifiersWithSurroundingWhitespace(string $value): void
+    {
+        $this->expectException(InvalidArgument::class);
+        $this->expectExceptionMessage('productId must not have leading or trailing whitespace.');
+
+        Guard::identifier($value, 'productId');
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function paddedValues(): iterable
+    {
+        yield 'leading space' => [' TSHIRT'];
+        yield 'trailing newline' => ["TSHIRT\n"];
+    }
+
+    #[Test]
+    public function innerWhitespaceIsAllowed(): void
+    {
+        self::assertSame('GIFT CARD', Guard::identifier('GIFT CARD', 'productId'));
     }
 
     #[Test]
