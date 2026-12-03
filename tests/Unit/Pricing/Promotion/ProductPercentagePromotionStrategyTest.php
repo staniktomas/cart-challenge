@@ -64,7 +64,7 @@ final class ProductPercentagePromotionStrategyTest extends TestCase
 
         $discount = $this->strategy->calculateDiscount($this->tshirt20, $lines);
 
-        // 20 % of 4198 = 839.6 -> 840, split 1999:2199 -> 399.81 / 440.19 -> 400 / 440
+        // 20 % of 4198 = 839.6 -> 840, split 1999:2199 -> 399.99 / 440.01 -> 400 / 440
         self::assertSame(840, $discount->total()->cents);
         self::assertSame(400, $discount->forLine(0)->cents);
         self::assertSame(0, $discount->forLine(1)->cents);
