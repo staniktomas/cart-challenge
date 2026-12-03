@@ -1,0 +1,49 @@
+{
+  "currency": "EUR",
+  "products": [
+    {
+      "id": "TSHIRT",
+      "name": "Developer T-Shirt",
+      "vatRate": 20,
+      "variations": [
+        {
+          "id": "TSHIRT-BLACK-M",
+          "price": 1999,
+          "available": true
+        },
+        {
+          "id": "TSHIRT-BLACK-XL",
+          "price": 2199,
+          "available": true
+        },
+        {
+          "id": "TSHIRT-NAVY-M",
+          "price": 2099,
+          "available": true
+        },
+        {
+          "id": "TSHIRT-RED-XL",
+          "price": 2199,
+          "available": false
+        }
+      ]
+    },
+    {
+      "id": "BOOK",
+      "name": "PHP Architecture Book",
+      "vatRate": 10,
+      "variations": [
+        {
+          "id": "BOOK-PAPERBACK",
+          "price": 2500,
+          "available": true
+        },
+        {
+          "id": "BOOK-HARDCOVER",
+          "price": 3500,
+          "available": true
+        }
+      ]
+    }
+  ]
+}
